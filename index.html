@@ -12,10 +12,31 @@
 
 *{box-sizing:border-box}body{margin:0;color:#15343e;background:#fcfbf6;font:15px system-ui}main{display:grid;grid-template-columns:380px 1fr;height:100dvh}aside{display:flex;flex-direction:column;min-height:0}header{padding:20px 20px 12px;border-bottom:1px solid #ddd}h1{font: bold 39px Georgia;margin:6px 0}small{font-size:12px;color:#496471}b.tag{letter-spacing:2px;font-size:11px;color:#08796f}button,input{font:inherit;color:inherit;background:white;border:1px solid #d4dfdb;padding:7px;border-radius:6px;cursor:pointer}input{width:100%;margin:12px 0;cursor:text}#filters{display:flex;flex-wrap:wrap;gap:5px}#filters button{font-size:12px}i{display:inline-block;background:var(--c);width:10px;height:10px;border-radius:50%;margin-right:5px}.off{opacity:.4;text-decoration:line-through}#list{overflow:auto;flex:1}.entry{display:flex;align-items:center;text-align:left;gap:12px;width:100%;border:0;border-radius:0;border-bottom:1px solid #e3e6df;background:none;padding:10px 18px}.entry:hover,.sel{background:#e3f1eb}.entry strong{border-radius:50%;background:var(--c);color:white;min-width:28px;text-align:center;line-height:28px;font-size:13px}section{position:relative;overflow:hidden;background:#dbeef2}#map{width:100%;height:100%;touch-action:none;cursor:grab}.pin{cursor:pointer}.pin:hover circle{stroke:#132f3b;stroke-width:3}.bar{position:absolute;top:14px;right:14px}.bar button{box-shadow:0 1px 4px #0001;min-width:36px}#info{position:absolute;left:14px;bottom:32px;padding:15px;background:#fff;border-radius:10px;box-shadow:0 3px 12px #1233;line-height:1.6;overflow-wrap:anywhere;max-width:90%}a{color:#086b6b}footer{position:absolute;bottom:0;padding:4px 10px;background:#fffd;font-size:11px}#count{display:block;margin-top:8px}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}section{height:56dvh}aside{height:44dvh}header{padding:6px 12px}h1{font-size:22px}.tag,header>small:first-of-type{display:none}input{margin:4px 0;padding:4px}#filters button{padding:4px}#count{margin:3px 0}.bar{top:5px;right:5px}}
+
+#notes-dialog{padding:0;border:0;border-radius:12px;width:min(760px,calc(100vw - 24px));max-height:88dvh;color:#15343e;background:#fcfbf6;box-shadow:0 12px 65px #0005}
+#notes-dialog::backdrop{background:#102f3c88}
+.notes-heading{position:sticky;top:0;background:#fcfbf6;padding:15px 20px;border-bottom:1px solid #d4dfdb;z-index:1}
+.notes-heading h2{font:700 22px Georgia;margin:0 48px 6px 0;overflow-wrap:anywhere}
+.notes-heading p{margin:4px 0;font-size:13px}
+.notes-heading form{float:right}
+.notes-heading form button{font-size:20px;padding:2px 10px}
+#notes-content{padding:0 14px 18px;min-height:230px}
+#notes-loading{padding:20px 6px;font-size:13px}
+.notes-button{display:block;margin-top:9px;font-weight:600;color:#086b6b}
+@media(max-width:760px){.notes-heading{padding:12px}.notes-heading h2{font-size:19px}#notes-content{padding:0 4px 10px}#notes-dialog{max-height:92dvh}}
 </style>
-<main><aside><header><b class=tag>ENGLAND &nbsp; / &nbsp; PLACE-NAME INDEX</b><h1>World’s End</h1><small>33 World’s End sites and 6 what3words squares. Select a number for a zoomable street map with a 2 km radius.</small>
+<main><aside><header><b class=tag>ENGLAND &nbsp; / &nbsp; PLACE-NAME INDEX</b><h1>World’s End</h1><small>33 World’s End sites and 6 what3words squares. Select a point for a street map, a 2 km radius and shared notes.</small>
 <input id=q placeholder="Search places, counties or three words" aria-label="Search"><div id=filters></div><small id=count></small></header><div id=list></div></aside>
 <section><div id=local hidden></div><button hidden id=back onclick="clearPick();render()">← Overview</button><div id=notice hidden>Some tiles failed to load. Try the OpenStreetMap link.</div><svg id=map></svg><div class=bar><button onclick="zoom(1.6)">+</button> <button onclick="zoom(1/1.6)">−</button> <button onclick="reset()">Show all</button></div><div hidden id=info></div><footer>Select a point for OpenStreetMap • Approximate locations</footer></section></main>
+<dialog id="notes-dialog" aria-labelledby="notes-title">
+ <div class="notes-heading">
+  <form method="dialog"><button aria-label="Close notes" title="Close notes">×</button></form>
+  <h2 id="notes-title">Shared notes</h2>
+  <p>Notes are public and saved in GitHub. Sign in to add a note.</p>
+  <p><a id="notes-github" target="_blank" rel="noopener">Open the thread on GitHub to read or edit notes ↗</a></p>
+ </div>
+ <div id="notes-content"></div>
+</dialog>
 <script>
 const A=[["World\u2019s End", "Beedon", "Berkshire", 0, 51.4861, -1.29951, "Area centre", "https://mapcarta.com/36875656"], ["World\u2019s End", "Wendover", "Buckinghamshire", 0, 51.7749, -0.75784, "Area centre", "https://www.geograph.org.uk/photo/148353"], ["Worlds End", "Denmead", "Hampshire", 0, 50.905, -1.1, "Approximate \u2022 SU6312", "https://en.wikipedia.org/wiki/List_of_United_Kingdom_locations:_Woof-Wy"], ["World\u2019s End", "West of Stowmarket", "Suffolk", 0, 52.15, 0.9, "Approximate \u2022 TL9955", "https://en.wikipedia.org/wiki/List_of_United_Kingdom_locations:_Woof-Wy"], ["World\u2019s End", "Burgess Hill", "West Sussex", 0, 50.9652, -0.11839, "Area centre", "https://mapcarta.com/38888158"], ["World\u2019s End", "Chelsea", "London", 0, 51.48188, -0.17815, "Area centre", "https://mapcarta.com/N7843989518"], ["World\u2019s End", "Enfield", "London", 0, 51.65746, -0.10955, "Area centre", "https://mapcarta.com/36441998"], ["Worlds End", "Solihull", "West Midlands", 0, 52.41, -1.79, "Approximate \u2022 SP1480", "https://en.wikipedia.org/wiki/List_of_United_Kingdom_locations:_Woof-Wy"], ["World\u2019s End", "Quinton, Birmingham", "West Midlands", 0, 52.45305, -1.9898, "Former hamlet \u2022 shops today", "https://www.geograph.org.uk/photo/7090350"], ["The World\u2019s End", "Camden Town", "London", 1, 51.53913, -0.1422, "Pub site \u2022 approximate", "https://mapcarta.com/N296891969"], ["The World\u2019s End", "Finsbury Park", "London", 1, 51.56688, -0.10815, "Pub site \u2022 approximate", "https://islington.moderngov.co.uk/documents/s44137/LSC%201102%20Report-Worlds%20End-PremisesLicenceReview.pdf#page=195"], ["Worlds End Distillery", "Chelsea", "London", 1, 51.482, -0.1798, "Pub site \u2022 approximate", "https://britishlistedbuildings.co.uk/101391649-worlds-end-distillery-public-house-stanley-ward"], ["The World\u2019s End", "Tilbury", "Essex", 1, 51.45234, 0.37028, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/1861895"], ["The World\u2019s End", "Brighton", "East Sussex", 1, 50.83286, -0.13841, "Pub site \u2022 approximate", "https://united-kingdom.worldplaces.me/review/98999794-world-s-end-brighton.html"], ["The World\u2019s End", "Patching", "West Sussex", 1, 50.8401, -0.4581, "Pub site \u2022 approximate", "https://www.innpedia.com/hotels/the-world-s-end"], ["The World\u2019s End", "Almer", "Dorset", 1, 50.77977, -2.13281, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/294665"], ["The World\u2019s End", "Bradford-on-Tone", "Somerset", 1, 50.99099, -3.17899, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/7558938"], ["The World\u2019s End", "Ecton", "Northamptonshire", 1, 52.26635, -0.79119, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/8031449"], ["The World\u2019s End", "Lowdham", "Nottinghamshire", 1, 53.0114, -1.00836, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/3866479"], ["The World\u2019s End", "Mulbarton", "Norfolk", 1, 52.5654, 1.2343, "Pub site \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101305179-worlds-end-public-house-mulbarton/maps"], ["The World\u2019s End", "Knaresborough", "North Yorkshire", 1, 54.00976, -1.4743, "Pub site \u2022 approximate", "https://www.geograph.org.uk/photo/555257"], ["Worlds End Farm House", "Beedon", "Berkshire", 2, 51.4871, -1.2995, "Listed building \u2022 approximate", "https://britishlistedbuildings.co.uk/101136080-worlds-end-farm-house-beedon/maps"], ["World\u2019s End Farmhouse", "Hellingly", "East Sussex", 2, 50.8995, 0.2288, "Listed building \u2022 approximate", "https://britishlistedbuildings.co.uk/101043162-worlds-end-farmhouse-hellingly"], ["World\u2019s End Farmhouse", "Aslacton", "Norfolk", 2, 52.4737, 1.1694, "Listed building \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101049684-worlds-end-farmhouse-aslacton/maps"], ["Worlds End Farmhouse", "Saxtead", "Suffolk", 2, 52.2472, 1.2991, "Listed building \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101030543-worlds-end-farmhouse-saxtead"], ["Worlds End Cottage", "Saxtead", "Suffolk", 2, 52.2468, 1.2994, "Listed building \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101200220-worlds-end-cottage-saxtead"], ["World\u2019s End", "Lewson Street", "Kent", 2, 51.3176, 0.8189, "Listed building \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101069213-worlds-end-norton-buckland-and-stone"], ["World\u2019s End House", "Bristol", "Bristol", 2, 51.4512, -2.6091, "Listed building \u2022 approximate", "https://gb.britishlistedbuildings.co.uk/101219931-worlds-end-house-clifton-ward/maps"], ["World\u2019s End Inn", "Harrogate", "North Yorkshire", 3, 54.0018, -1.533, "Former inn \u2022 now Grove House", "https://en.wikipedia.org/wiki/Grove_House%2C_Harrogate"], ["World\u2019s End", "Eastbourne", "East Sussex", 3, 50.78416, 0.24992, "Historic smallholding \u2022 photo vicinity", "https://www.geograph.org.uk/photo/62777"], ["World\u2019s End Bridge", "Sowerby, Thirsk", "North Yorkshire", 4, 54.21929, -1.33438, "Bridge \u2022 approximate", "https://www.geograph.org.uk/photo/76693"], ["World\u2019s End Plantation", "Sutton", "Suffolk", 4, 52.069, 1.396, "Woodland \u2022 approximate", "https://www.geograph.org.uk/photo/434555"], ["World\u2019s End", "Eglwyseg valley", "Denbighshire", 5, 53.02297, -3.15388, "Welsh comparison \u2022 approximate", "https://www.geograph.org.uk/photo/7845828"],["///across.bravery.deeds","WTW 1","Shropshire",6,52.586527,-2.933746,"Square centre","https://what3words.com/across.bravery.deeds"],["///cookies.officer.asked","WTW 2","Derbyshire",6,53.340165,-1.778539,"Square centre","https://what3words.com/cookies.officer.asked"],["///brambles.note.fishnet","WTW 3","Leicestershire",6,52.817607,-1.205545,"Square centre","https://what3words.com/brambles.note.fishnet"],["///ushering.interview.trial","WTW 4","Monmouthshire",6,51.845448,-2.849297,"Square centre","https://what3words.com/ushering.interview.trial"],["///horses.angel.beaten","WTW 5","Suffolk",6,52.118896,1.073652,"Square centre","https://what3words.com/horses.angel.beaten"],["///peach.revives.peroxide","WTW 6","Devon",6,51.230096,-3.856082,"Square centre","https://what3words.com/peach.revives.peroxide"]],C=["Areas", "Pubs", "Farms & houses", "Historic sites", "Features", "Welsh pass", "what3words"],K=['#096b69','#b84625','#76428e','#955d02','#315eb1','#515d6a','#c30058'],on=C.map(()=>true),el=id=>document.getElementById(id),M=el('map'),I=el('info');
 let cx=-1.1,cy=52.48,z=1,sel=-1,S,W,H,visible;
@@ -39,6 +60,7 @@ el('list').innerHTML=A.map(([n,l,c,t],i)=>{if(!on[t]||![n,l,c,C[t]].join(' ').to
 let street, marks, radius;
 function clearPick(){
  sel=-1;
+ const url=new URL(location.href);url.searchParams.delete('point');url.searchParams.delete('notes');history.replaceState(null,'',url);
  for(const id of ['info','back','local','notice'])el(id).hidden=true;
 }
 function pick(i){
@@ -47,6 +69,8 @@ function pick(i){
  el('row'+i).scrollIntoView({block:'nearest'});
  I.hidden=false;
  I.innerHTML='<b>'+n+' · '+l+'</b><br><small>'+c+' · '+d+'</small><br><small>'+y+', '+x+' · '+(window.L?'2 km radius':'Street map unavailable')+'</small><br><a target="_blank" rel="noopener" href="'+s+'">'+(t===6?'what3words':'Source')+'</a> &nbsp; <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+y+'&mlon='+x+'#map=14/'+y+'/'+x+'">OpenStreetMap ↗</a>';
+ I.insertAdjacentHTML('beforeend','<button class="notes-button" onclick="showNotes('+i+')">Read / add shared notes</button>');
+ setPointUrl(i,false);
  el('back').hidden=false;
  if(!window.L)return;
  el('local').hidden=false;el('notice').hidden=true;
@@ -77,4 +101,52 @@ function reset(){cx=-1.1;cy=52.48;z=1;clearPick();on.fill(true);el('q').value=''
 function zoom(k){z=Math.min(600,Math.max(.7,z*k));draw()}
 M.onwheel=e=>{e.preventDefault();let s=S;zoom(e.deltaY>0?.8:1.25);cx+=(e.offsetX-W/2)*(1/s-1/S)/.61;cy-=(e.offsetY-H/2)*(1/s-1/S);draw()}
 let drag;M.onpointerdown=e=>{if(e.target.closest('.pin'))return;M.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,cx,cy]};M.onpointermove=e=>{if(drag){cx=drag[2]-(e.clientX-drag[0])/S/.61;cy=drag[3]+(e.clientY-drag[1])/S;draw()}};M.onlostpointercapture=()=>drag=null;window.onresize=draw;el('q').oninput=()=>{clearPick();cx=-1.1;cy=52.48;z=1;render()};render()
+
+const noteIssues=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39];
+let notesPoint=-1;
+function setPointUrl(i,notes){
+ const url=new URL(location.href);url.searchParams.set('point',i+1);
+ if(notes)url.searchParams.set('notes','1');else url.searchParams.delete('notes');
+ history.replaceState(null,'',url);
+}
+function showNotes(i=sel){
+ if(!Number.isInteger(i)||i<0||i>=A.length)return;
+ const dialog=el('notes-dialog');
+ setPointUrl(i,true);
+ el('notes-title').textContent='Point '+(i+1)+' · '+A[i][0]+' · '+A[i][1];
+ el('notes-github').href='https://github.com/paullenz/Worlds-End/issues/'+noteIssues[i];
+ if(notesPoint!==i){
+  notesPoint=i;
+  const content=el('notes-content');content.replaceChildren();
+  const loading=document.createElement('p');loading.id='notes-loading';loading.textContent='Loading shared notes…';content.append(loading);
+  const script=document.createElement('script');
+  script.src='https://utteranc.es/client.js';
+  script.setAttribute('repo','paullenz/Worlds-End');
+  script.setAttribute('issue-number',noteIssues[i]);
+  script.setAttribute('theme','github-light');
+  script.crossOrigin='anonymous';script.async=true;
+  script.onerror=()=>loading.textContent='The notes panel could not load. Use the GitHub thread link above to read or add notes.';
+  content.append(script);
+ }
+ if(!dialog.open)dialog.showModal();
+}
+el('notes-dialog').addEventListener('close',()=>{
+ const url=new URL(location.href);url.searchParams.delete('notes');history.replaceState(null,'',url);
+});
+window.addEventListener('message',event=>{
+ const frame=el('notes-content').querySelector('iframe');
+ if(event.origin==='https://utteranc.es'&&frame&&event.source===frame.contentWindow&&event.data?.type==='resize'){
+  el('notes-loading')?.remove();
+ }
+});
+window.addEventListener('load',()=>{
+ const params=new URL(location.href).searchParams;
+ const point=Number(params.get('point'))-1;
+ if(params.has('point')&&Number.isInteger(point)&&point>=0&&point<A.length){
+  const openNotes=params.get('notes')==='1';
+  pick(point);
+  if(openNotes)showNotes(point);
+ }
+});
+
 </script></html>
